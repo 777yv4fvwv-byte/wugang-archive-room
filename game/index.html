@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雾港档案室 · 密室逃脱</title>
+<style>
+  :root{
+    --ink:#f3e7c9; --muted:#b9c7d6; --gold:#f2c879; --gold2:#b9823d;
+    --panel:#101923; --panel2:#172635; --line:#40566d; --good:#69d99a; --bad:#ff7b72;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; overflow:hidden; color:var(--ink);
+    font-family:Georgia,"Noto Serif SC","Songti SC",serif;
+    background:radial-gradient(circle at 50% -10%,#2b435c,#0a0f16 62%);
+  }
+  button{font:inherit}
+  button:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  #wrap{height:100vh;display:flex;flex-direction:column}
+  header{
+    min-height:64px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+    padding:9px 20px;background:linear-gradient(#172635,#0e1621);border-bottom:1px solid var(--line);
+    box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:20;
+  }
+  h1{margin:0;font-size:25px;letter-spacing:.22em;font-weight:600;white-space:nowrap}
+  h1 small{display:block;margin-top:2px;color:var(--muted);font-size:11px;letter-spacing:.32em}
+  #objective{color:#dbe7f2;text-align:center;font-size:15px}
+  #objective b{color:var(--gold)}
+  .head-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px}
+  #timer{
+    min-width:82px;text-align:center;padding:7px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--gold);font-variant-numeric:tabular-nums;background:#0b121c;
+  }
+  .btn{
+    border:1px solid #8a6a37;border-radius:999px;padding:8px 14px;cursor:pointer;color:#231708;
+    background:linear-gradient(#ffe0a1,var(--gold));font-weight:700;box-shadow:0 3px 0 #6f4c1d;
+  }
+  .btn:hover{filter:brightness(1.07)} .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6f4c1d}
+  .btn.ghost{color:var(--ink);background:#1b2b3d;border-color:var(--line);box-shadow:none}
+  main{position:relative;flex:1;min-height:0;display:flex}
+  #scene{
+    position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(circle at 76% 18%,rgba(255,203,119,.28),transparent 24%),
+      linear-gradient(90deg,rgba(0,0,0,.38),transparent 18%,transparent 82%,rgba(0,0,0,.42)),
+      repeating-linear-gradient(90deg,#2d4056 0 118px,#26384d 119px 122px),
+      linear-gradient(#314a63,#1d2c3d 64%,#17110d 64%);
+  }
+  #scene:before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      linear-gradient(transparent 63.7%,rgba(0,0,0,.55) 64%,transparent 65%),
+      radial-gradient(ellipse at 50% 68%,rgba(255,211,140,.13),transparent 46%);
+  }
+  .floor{
+    position:absolute;left:-5%;right:-5%;bottom:-12%;height:43%;z-index:0;
+    background:
+      repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px 118px),
+      repeating-linear-gradient(0deg,rgba(255,220,170,.05) 0 2px,transparent 2px 54px),
+      linear-gradient(#4a2f1a,#20140b);
+    transform:perspective(620px) rotateX(24deg);transform-origin:bottom;
+  }
+  .rug{
+    position:absolute;left:31%;bottom:4%;width:38%;height:13%;z-index:1;border-radius:50%;
+    background:radial-gradient(ellipse,#743c35 0 42%,#4b2725 43% 62%,#2a1b22 63%);
+    opacity:.88;filter:blur(.2px);
+  }
+  .fog{position:absolute;z-index:8;pointer-events:none;border-radius:50%;filter:blur(18px);opacity:.28;background:#dcebf5}
+  .fog.a{width:46%;height:13%;left:-8%;top:48%;animation:drift 13s ease-in-out infinite alternate}
+  .fog.b{width:38%;height:11%;right:-6%;top:66%;animation:drift 17s ease-in-out infinite alternate-reverse}
+  @keyframes drift{to{transform:translateX(9vw)}}
+  .obj{
+    position:absolute;z-index:4;border:0;padding:0;cursor:pointer;color:inherit;background:transparent;
+    transition:transform .18s ease,filter .18s ease;filter:drop-shadow(0 14px 14px rgba(0,0,0,.48));
+  }
+  .obj:hover,.obj:focus-visible{transform:translateY(-4px);filter:brightness(1.13) drop-shadow(0 18px 16px rgba(0,0,0,.52))}
+  .label{
+    position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);white-space:nowrap;
+    padding:3px 9px;border-radius:999px;background:rgba(6,11,17,.78);border:1px solid rgba(242,200,121,.35);
+    color:#eaf2fa;font-size:13px;text-shadow:0 1px 2px #000;
+  }
+  .done-badge{
+    position:absolute;right:-10px;top:-10px;z-index:3;display:none;width:30px;height:30px;place-items:center;
+    border-radius:50%;background:var(--good);color:#092313;font-weight:900;border:2px solid #dfffe9;
+  }
+  .is-done .done-badge{display:grid}
+
+  #windowObj{left:4.5%;top:8%;width:190px;height:265px;border:13px solid #3a2919;border-radius:96px 96px 6px 6px;overflow:hidden;
+    background:linear-gradient(#b9d6e4 0,#5d8299 48%,#233f57 100%)}
+  #windowObj:before{content:"";position:absolute;inset:0;background:
+    linear-gradient(90deg,transparent 48%,rgba(42,29,17,.9) 49% 51%,transparent 52%),
+    linear-gradient(transparent 47%,rgba(42,29,17,.9) 48% 50%,transparent 51%),
+    radial-gradient(circle at 72% 24%,#fff8d8 0 9%,rgba(255,248,216,.28) 10% 18%,transparent 19%)}
+  #windowObj:after{content:"雾 港";position:absolute;left:0;right:0;bottom:25px;text-align:center;letter-spacing:.7em;text-indent:.7em;color:rgba(255,255,255,.82);font-size:19px}
+  .lighthouse{position:absolute;left:34px;bottom:42px;width:28px;height:96px;background:repeating-linear-gradient(#f4ead2 0 18px,#9d443d 18px 34px);clip-path:polygon(24% 0,76% 0,100% 100%,0 100%)}
+  .lighthouse:before{content:"";position:absolute;left:4px;top:-17px;width:20px;height:17px;background:#ffe69a;box-shadow:0 0 28px 12px rgba(255,230,154,.75)}
+
+  #paintingObj{left:26.5%;top:8.5%;width:255px;height:168px;border:11px solid #6b4a25;outline:3px solid #2d1d0d;overflow:hidden;
+    background:linear-gradient(#d9b66f 0 42%,#6f93a1 43% 68%,#29465d 69%)}
+  #paintingObj:before{content:"⛵";position:absolute;left:37%;top:27%;font-size:58px;filter:drop-shadow(0 5px 4px rgba(0,0,0,.35))}
+  #paintingObj:after{content:"灯塔 · 1897";position:absolute;right:9px;bottom:7px;padding:2px 7px;background:rgba(38,24,10,.72);color:#ffe2a8;font-size:15px;letter-spacing:.08em}
+  .paint-sun{position:absolute;left:28px;top:22px;width:42px;height:42px;border-radius:50%;background:#fff0b8;box-shadow:0 0 28px #ffe69a}
+
+  #clockObj{right:25%;top:7%;width:138px;height:138px;border-radius:50%;border:11px solid #5a3d20;
+    background:radial-gradient(circle,#fff8df 0 58%,#ead9ae 59% 72%,#c8a968 73%);color:#2b2114}
+  #clockObj:before,#clockObj:after{content:"";position:absolute;left:50%;top:50%;transform-origin:0 0;background:#2b2114;border-radius:99px}
+  #clockObj:before{width:43px;height:5px;transform:rotate(-38deg)}
+  #clockObj:after{width:34px;height:7px;transform:rotate(142deg)}
+  #clockTime{position:absolute;left:0;right:0;bottom:25px;text-align:center;font-size:16px;font-weight:700;letter-spacing:.08em}
+  .clock-pin{position:absolute;left:calc(50% - 6px);top:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:#8a5a22;z-index:2}
+
+  #shelfObj{left:3.5%;bottom:15%;width:265px;height:205px;padding:18px 20px;border:9px solid #241708;
+    background:linear-gradient(90deg,#4a3018,#2d1c0e 55%,#3d2814)}
+  .shelf-row{height:72px;display:flex;align-items:flex-end;gap:7px;border-bottom:10px solid #1d1208;padding:0 8px}
+  .book{width:25px;border-radius:3px 3px 0 0;box-shadow:inset -5px 0 rgba(0,0,0,.22)}
+  .book:nth-child(1){height:58px;background:#9d443d}.book:nth-child(2){height:66px;background:#47735a}
+  .book:nth-child(3){height:54px;background:#416b91}.book:nth-child(4){height:63px;background:#c49a43}
+  .book:nth-child(5){height:57px;background:#6d557f}.book:nth-child(6){height:65px;background:#7a4b32}
+  .shelf-row.small .book{transform:scaleY(.82);transform-origin:bottom}
+
+  #deskObj{left:31%;bottom:13%;width:355px;height:150px;border-radius:8px 8px 4px 4px;
+    background:linear-gradient(#7a552d 0 24%,#4d3319 25% 100%);border:5px solid #2b1b0c}
+  #deskObj:before{content:"";position:absolute;left:38px;right:38px;top:58px;height:58px;border:3px solid #2b1b0c;background:linear-gradient(#5f4020,#3d2812)}
+  #deskObj:after{content:"";position:absolute;left:50%;top:83px;width:58px;height:10px;transform:translateX(-50%);border-radius:99px;background:#d8ae62;box-shadow:0 2px 3px #000}
+  .papers{position:absolute;left:48px;top:13px;width:92px;height:38px;background:#efe3c2;transform:rotate(-5deg);box-shadow:0 4px 8px rgba(0,0,0,.35)}
+  .papers:before{content:"23:45";position:absolute;inset:7px;text-align:center;color:#5b4630;font-weight:700;letter-spacing:.12em}
+  .lamp{position:absolute;right:42px;top:-42px;width:58px;height:58px;border-radius:50% 50% 8px 8px;background:radial-gradient(circle at 50% 70%,#fff2bd,#d99b45 58%,#7a552d);box-shadow:0 18px 34px rgba(255,205,110,.42)}
+
+  #safeObj{right:24%;bottom:15%;width:158px;height:158px;border-radius:14px;border:7px solid #10161e;
+    background:linear-gradient(145deg,#5d6d7d,#263442 58%,#151f2a)}
+  #safeObj:before{content:"";position:absolute;inset:18px;border:3px solid rgba(220,235,248,.28);border-radius:10px}
+  .safe-dial{position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%);border-radius:50%;
+    border:8px solid #111a24;background:radial-gradient(circle,#d7e4ef 0 18%,#77899b 19% 58%,#344657 59%)}
+  .safe-dial:before{content:"";position:absolute;left:50%;top:4px;width:5px;height:25px;background:#f2c879;transform:translateX(-50%)}
+  #safeState{position:absolute;left:0;right:0;bottom:13px;text-align:center;color:#dbe7f2;font-size:13px;letter-spacing:.18em}
+
+  #panelObj{right:17.5%;top:35%;width:96px;height:132px;border-radius:12px;border:3px solid var(--gold);
+    background:linear-gradient(#22364a,#101923)}
+  .panel-screen{position:absolute;left:13px;right:13px;top:13px;height:34px;display:grid;place-items:center;border-radius:6px;
+    background:#071018;color:#ff8f87;font-family:ui-monospace,monospace;font-size:15px;letter-spacing:.12em}
+  .panel-keys{position:absolute;left:18px;right:18px;top:58px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .panel-keys i{height:13px;border-radius:4px;background:#40566d}
+  #panelObj.powered .panel-screen{color:var(--good)}
+
+  #doorObj{right:3.5%;bottom:10%;width:185px;height:365px;border:11px solid #241708;border-radius:94px 94px 0 0;overflow:hidden;
+    background:repeating-linear-gradient(90deg,#4a3018 0 42px,#654522 43px 84px,#4a3018 85px 126px)}
+  #doorObj:before{content:"";position:absolute;inset:28px 24px;border:4px solid rgba(20,12,5,.55);border-radius:70px 70px 0 0}
+  .door-light{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,238,190,.92),transparent);opacity:0;transition:opacity .7s}
+  #doorObj.open .door-light{opacity:1}
+  .knob{position:absolute;left:28px;top:52%;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9ad,#a97832 65%,#5f3d16);box-shadow:0 3px 7px #000}
+  .keyhole{position:absolute;left:35px;top:60%;color:#ffe2a8;font-size:25px;text-shadow:0 2px 3px #000}
+  .door-sign{position:absolute;left:50%;top:17%;transform:translateX(-50%);padding:5px 10px;background:#1b1208;color:#f2c879;letter-spacing:.28em;text-indent:.28em;white-space:nowrap}
+
+  #message{
+    position:absolute;z-index:12;left:50%;top:18px;transform:translateX(-50%);width:min(720px,72%);
+    padding:13px 20px;text-align:center;line-height:1.65;font-size:17px;
+    background:rgba(7,13,20,.9);border:1px solid rgba(242,200,121,.72);border-radius:14px;
+    box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(5px);
+  }
+  #message strong{color:var(--gold)}
+  aside{
+    width:252px;flex:0 0 252px;padding:18px;background:linear-gradient(#142231,#0d1621);
+    border-left:1px solid var(--line);z-index:15;overflow:auto;
+  }
+  aside h2{margin:0 0 12px;font-size:16px;letter-spacing:.22em;color:var(--gold)}
+  .lock-list{display:grid;gap:9px;margin-bottom:22px}
+  .lock{
+    display:flex;gap:10px;align-items:center;padding:11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035)
+  }
+  .lock .dot{width:13px;height:13px;border-radius:50%;background:#7d8b99;box-shadow:0 0 0 4px rgba(125,139,153,.14)}
+  .lock.done{border-color:rgba(105,217,154,.55)} .lock.done .dot{background:var(--good);box-shadow:0 0 12px rgba(105,217,154,.8)}
+  .lock small{display:block;color:var(--muted);margin-top:2px;line-height:1.35}
+  #clueLog{display:grid;gap:8px;color:#dbe7f2;font-size:14px;line-height:1.5}
+  #clueLog div{padding:9px 10px;border-left:3px solid var(--gold2);background:rgba(255,255,255,.035);border-radius:0 9px 9px 0}
+  footer{
+    min-height:72px;display:flex;align-items:center;gap:14px;padding:10px 18px;z-index:20;
+    background:linear-gradient(#142231,#0d1621);border-top:1px solid var(--line)
+  }
+  footer strong{letter-spacing:.2em;color:var(--gold);white-space:nowrap}
+  #inventory{display:flex;gap:9px;flex:1;min-width:0;overflow-x:auto;padding:3px}
+  .item{
+    white-space:nowrap;padding:9px 13px;border-radius:999px;border:1px solid rgba(242,200,121,.65);
+    background:#22364a;box-shadow:inset 0 1px rgba(255,255,255,.12)
+  }
+  .item.empty{color:var(--muted);border-style:dashed;background:transparent}
+  dialog{
+    width:min(430px,92vw);padding:0;border:1px solid var(--gold);border-radius:20px;color:var(--ink);
+    background:linear-gradient(#1b2c3f,#0e1824);box-shadow:0 30px 80px rgba(0,0,0,.65)
+  }
+  dialog::backdrop{background:rgba(2,6,10,.72);backdrop-filter:blur(3px)}
+  .dialog-body{padding:24px}
+  .dialog-body h2{margin:0 0 6px;letter-spacing:.14em}
+  .dialog-body p{color:var(--muted);line-height:1.6}
+  #codeDisplay{
+    min-height:66px;display:grid;place-items:center;margin:16px 0;border-radius:13px;background:#050b12;
+    border:1px solid var(--line);font-family:ui-monospace,monospace;font-size:34px;letter-spacing:.42em;text-indent:.42em;color:var(--gold)
+  }
+  #codeDisplay.error{color:var(--bad);animation:shake .28s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .pad button{
+    padding:15px;border-radius:12px;border:1px solid var(--line);cursor:pointer;color:var(--ink);
+    background:linear-gradient(#2a4058,#172635);font-size:21px;font-weight:700
+  }
+  .pad button:hover{border-color:var(--gold);filter:brightness(1.12)}
+  .dialog-actions{display:flex;justify-content:flex-end;margin-top:18px}
+  #winOverlay{
+    position:absolute;inset:0;z-index:30;display:none;place-items:center;padding:24px;
+    background:radial-gradient(circle at 50% 38%,rgba(255,226,158,.2),transparent 34%),rgba(4,10,16,.58)
+  }
+  #winOverlay.show{display:grid}
+  .win-card{
+    width:min(560px,92%);text-align:center;padding:34px;border-radius:24px;border:1px solid var(--gold);
+    background:rgba(10,19,29,.94);box-shadow:0 30px 90px rgba(0,0,0,.6)
+  }
+  .win-card .ship{font-size:58px}.win-card h2{font-size:34px;letter-spacing:.18em;margin:10px 0}
+  .win-card p{color:#dbe7f2;line-height:1.75}
+  @media (max-width:1050px){
+    aside{display:none} #objective{display:none} header{grid-template-columns:1fr auto}
+    #paintingObj{left:24%;transform:scale(.86);transform-origin:top left}
+    #deskObj{left:27%;transform:scale(.88);transform-origin:bottom left}
+    #clockObj{right:21%} #safeObj{right:20%} #panelObj{right:15%}
+  }
+  @media (max-height:720px){
+    header{min-height:56px} #message{font-size:15px;padding:9px 14px}
+    #doorObj{height:315px} #windowObj{height:225px} #shelfObj{height:178px}
+    footer{min-height:62px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>雾港档案室<small>FOG HARBOR ARCHIVE</small></h1>
+    <div id="objective">解开 <b>保险柜</b>、<b>电子门禁</b> 与 <b>黄铜门锁</b>，赶在涨潮前离开</div>
+    <div class="head-actions">
+      <div id="timer" aria-label="剩余时间">10:00</div>
+      <button class="btn ghost" id="soundBtn" type="button">声音：关</button>
+      <button class="btn ghost" id="hintBtn" type="button">提示</button>
+      <button class="btn" id="restartBtn" type="button">重开</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="scene" aria-label="雾港档案室房间">
+      <div class="floor"></div><div class="rug"></div>
+      <div id="message" aria-live="polite">你醒在雾港档案室。门锁着，窗外潮声渐近。点击房间里的物品调查。</div>
+
+      <button class="obj" id="windowObj" type="button" aria-label="调查圆窗">
+        <span class="lighthouse"></span><span class="label">圆窗</span>
+      </button>
+      <button class="obj" id="paintingObj" type="button" aria-label="调查海港油画">
+        <span class="paint-sun"></span><span class="label">海港油画</span>
+      </button>
+      <button class="obj" id="clockObj" type="button" aria-label="调查挂钟">
+        <span class="clock-pin"></span><span id="clockTime">--:--</span><span class="label">挂钟</span>
+      </button>
+      <button class="obj" id="shelfObj" type="button" aria-label="搜索书架">
+        <span class="done-badge">✓</span>
+        <span class="shelf-row"><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i></span>
+        <span class="shelf-row small"><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i><i class="book"></i></span>
+        <span class="label">书架</span>
+      </button>
+      <button class="obj" id="deskObj" type="button" aria-label="搜索书桌抽屉">
+        <span class="done-badge">✓</span><span class="papers"></span><span class="lamp"></span><span class="label">书桌抽屉</span>
+      </button>
+      <button class="obj" id="safeObj" type="button" aria-label="打开保险柜密码盘">
+        <span class="done-badge">✓</span><span class="safe-dial"></span><span id="safeState">四位密码</span><span class="label">保险柜</span>
+      </button>
+      <button class="obj" id="panelObj" type="button" aria-label="使用门禁面板">
+        <span class="done-badge">✓</span><span class="panel-screen" id="panelScreen">NO POWER</span>
+        <span class="panel-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="label">门禁面板</span>
+      </button>
+      <button class="obj" id="doorObj" type="button" aria-label="尝试打开档案室门">
+        <span class="door-light"></span><span class="door-sign">档案室</span><span class="knob"></span><span class="keyhole">⚿</span>
+        <span class="label">档案室门</span>
+      </button>
+      <div class="fog a"></div><div class="fog b"></div>
+
+      <div id="winOverlay" aria-live="polite">
+        <div class="win-card">
+          <div class="ship">🌊 🚢</div>
+          <h2>成功逃脱</h2>
+          <p id="winText">你推开门，冲进雾港的夜色。</p>
+          <button class="btn" id="againBtn" type="button">再玩一次</button>
+        </div>
+      </div>
+    </section>
+
+    <aside aria-label="逃脱进度与线索">
+      <h2>三道锁</h2>
+      <div class="lock-list">
+        <div class="lock" id="lockSafe"><span class="dot"></span><div>保险柜<small>四位数字密码</small></div></div>
+        <div class="lock" id="lockPanel"><span class="dot"></span><div>电子门禁<small>需要供电与开门码</small></div></div>
+        <div class="lock" id="lockDoor"><span class="dot"></span><div>黄铜门锁<small>需要一把钥匙</small></div></div>
+      </div>
+      <h2>已发现线索</h2>
+      <div id="clueLog"><div>房间里的一切都可能是线索。</div></div>
+    </aside>
+  </main>
+
+  <footer>
+    <strong>物品栏</strong>
+    <div id="inventory"><span class="item empty">（空）</span></div>
+    <span id="progressText">进度 0 / 3</span>
+  </footer>
+</div>
+
+<dialog id="padDialog" aria-labelledby="padTitle">
+  <div class="dialog-body">
+    <h2 id="padTitle">密码盘</h2>
+    <p id="padText"></p>
+    <div id="codeDisplay" aria-live="polite">····</div>
+    <div class="pad" id="pad"></div>
+    <div class="dialog-actions"><button class="btn ghost" id="closePad" type="button">关闭</button></div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const initialState = () => ({
+  screwdriver:false, battery:false, key:false, panelPowered:false, panelOpen:false,
+  safeOpen:false, escaped:false, clockOpened:false, seconds:600, mode:"", code:"", sound:false
+});
+let S = initialState();
+let audioContext = null;
+const clues = new Set();
+
+function beep(freq = 520, duration = .08, type = "sine") {
+  if (!S.sound) return;
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(.06, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+    osc.connect(gain).connect(audioContext.destination);
+    osc.start(); osc.stop(audioContext.currentTime + duration);
+  } catch (_) {}
+}
+function say(html) { $("message").innerHTML = html; }
+function addClue(text) {
+  if (clues.has(text)) return;
+  clues.add(text);
+  if (clues.size === 1) $("clueLog").innerHTML = "";
+  const div = document.createElement("div");
+  div.textContent = text;
+  $("clueLog").appendChild(div);
+}
+function render() {
+  const items = [];
+  if (S.screwdriver) items.push("🪛 螺丝刀");
+  if (S.battery) items.push("🔋 电池");
+  if (S.key) items.push("🗝️ 黄铜钥匙");
+  $("inventory").innerHTML = items.length
+    ? items.map(x => `<span class="item">${x}</span>`).join("")
+    : '<span class="item empty">（空）</span>';
+  $("lockSafe").classList.toggle("done", S.safeOpen);
+  $("lockPanel").classList.toggle("done", S.panelOpen);
+  $("lockDoor").classList.toggle("done", S.escaped);
+  $("safeObj").classList.toggle("is-done", S.safeOpen);
+  $("panelObj").classList.toggle("is-done", S.panelOpen);
+  $("panelObj").classList.toggle("powered", S.panelPowered);
+  $("deskObj").classList.toggle("is-done", S.screwdriver);
+  $("shelfObj").classList.toggle("is-done", S.battery);
+  $("panelScreen").textContent = S.panelOpen ? "OPEN" : (S.panelPowered ? "ENTER CODE" : "NO POWER");
+  $("safeState").textContent = S.safeOpen ? "已开启" : "四位密码";
+  const done = [S.safeOpen, S.panelOpen, S.escaped].filter(Boolean).length;
+  $("progressText").textContent = `进度 ${done} / 3`;
+  $("timer").textContent = `${String(Math.floor(S.seconds / 60)).padStart(2,"0")}:${String(S.seconds % 60).padStart(2,"0")}`;
+  $("soundBtn").textContent = `声音：${S.sound ? "开" : "关"}`;
+}
+function resetGame() {
+  const sound = S.sound;
+  S = initialState(); S.sound = sound;
+  clues.clear();
+  $("clueLog").innerHTML = "<div>房间里的一切都可能是线索。</div>";
+  $("clockTime").textContent = "--:--";
+  $("doorObj").classList.remove("open");
+  $("winOverlay").classList.remove("show");
+  if ($("padDialog").open) $("padDialog").close();
+  say("你醒在雾港档案室。门锁着，窗外潮声渐近。点击房间里的物品调查。");
+  render();
+}
+setInterval(() => {
+  if (S.escaped || S.seconds <= 0) return;
+  S.seconds--;
+  if (S.seconds === 0) say("潮水漫进档案室……点击<strong>重开</strong>，再试一次。");
+  render();
+}, 1000);
+
+$("windowObj").addEventListener("click", () => {
+  beep(392);
+  say("窗外是雾港。玻璃上有人用指尖写过：<strong>油画里的船，朝向灯塔。</strong>");
+  addClue("圆窗：油画里的船朝向灯塔。");
+});
+$("paintingObj").addEventListener("click", () => {
+  beep(440);
+  say("油画右下角的铜牌藏在明处：<strong>灯塔 · 1897</strong>。雾号每晚响 3 次。");
+  addClue("油画铜牌：灯塔建成于 1897 年。");
+});
+$("shelfObj").addEventListener("click", () => {
+  if (!S.battery) {
+    S.battery = true; beep(660);
+    say("你在《潮汐表》后面摸到一节<strong>电池</strong>。书脊顺序是红、绿、蓝、黄。");
+    addClue("书架后藏着一节电池。");
+  } else say("书脊顺序仍是：红、绿、蓝、黄。");
+  render();
+});
+$("deskObj").addEventListener("click", () => {
+  if (!S.screwdriver) {
+    S.screwdriver = true; beep(660);
+    say("抽屉没锁。你拿到一把<strong>螺丝刀</strong>，桌上船票写着：雾号 <strong>23:45</strong> 开船。");
+    addClue("船票：雾号 23:45 开船。");
+  } else say("抽屉里只剩船票：雾号，23:45 开船。");
+  render();
+});
+$("clockObj").addEventListener("click", () => {
+  if (!S.screwdriver) {
+    beep(220,.12,"square");
+    say("挂钟后盖用四颗螺丝固定。需要一件工具。");
+    return;
+  }
+  S.clockOpened = true; $("clockTime").textContent = "23:45"; beep(587);
+  say("拆开后盖，指针停在 <strong>23:45</strong>——和船票一样。钟摆内侧刻着：<strong>保险柜，只记年份。</strong>");
+  addClue("挂钟停在 23:45；保险柜只记年份。");
+  render();
+});
+
+function openPad(mode, title, text) {
+  S.mode = mode; S.code = "";
+  $("padTitle").textContent = title;
+  $("padText").textContent = text;
+  updateCode();
+  const pad = $("pad"); pad.innerHTML = "";
+  [1,2,3,4,5,6,7,8,9,"C",0,"✓"].forEach(value => {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = value;
+    button.setAttribute("aria-label", value === "C" ? "清除" : value === "✓" ? "确认" : `数字 ${value}`);
+    button.addEventListener("click", () => press(value));
+    pad.appendChild(button);
+  });
+  $("padDialog").showModal();
+}
+function updateCode(error = false) {
+  const display = $("codeDisplay");
+  display.textContent = S.code ? "●".repeat(S.code.length) + "·".repeat(4 - S.code.length) : "····";
+  display.classList.toggle("error", error);
+}
+function press(value) {
+  beep(value === "✓" ? 740 : 520, .06);
+  if (value === "C") S.code = "";
+  else if (value === "✓") return submitCode();
+  else if (S.code.length < 4) S.code += String(value);
+  updateCode();
+}
+function submitCode() {
+  const expected = S.mode === "safe" ? "1897" : "2345";
+  if (S.code !== expected) {
+    beep(180,.16,"square"); updateCode(true);
+    $("padText").textContent = S.mode === "safe"
+      ? "咔哒一声，密码不对。想想油画铜牌上的年份。"
+      : "面板闪红。船票和挂钟都指向同一个时刻，去掉冒号试试。";
+    S.code = ""; setTimeout(() => updateCode(), 320);
+    return;
+  }
+  $("padDialog").close();
+  if (S.mode === "safe") {
+    S.safeOpen = true; S.key = true; beep(784,.18);
+    say("保险柜弹开！里面是一把<strong>黄铜钥匙</strong>。第一道锁解开了。");
+    addClue("保险柜已开启，获得黄铜钥匙。");
+  } else {
+    S.panelOpen = true; beep(784,.18);
+    say("门禁绿灯亮起，电子锁解除。现在用<strong>黄铜钥匙</strong>打开档案室门。");
+    addClue("电子门禁已解除。");
+  }
+  render();
+}
+$("safeObj").addEventListener("click", () => {
+  if (S.safeOpen) return say("保险柜已经空了，只剩一层薄薄的海盐。");
+  openPad("safe", "保险柜", "四位数字密码。线索藏在明处。");
+});
+$("panelObj").addEventListener("click", () => {
+  if (S.panelOpen) return say("门禁已经解除，屏幕上只剩绿色的 OPEN。");
+  if (!S.battery) { beep(220,.12,"square"); return say("门禁面板没电。先找一节电池。"); }
+  if (!S.panelPowered) {
+    S.panelPowered = true; render();
+  }
+  openPad("panel", "门禁面板", "你装上电池。请输入四位开门码。");
+});
+$("doorObj").addEventListener("click", () => {
+  if (!S.key) { beep(220,.12,"square"); return say("门有两道锁：电子门禁 + 黄铜锁孔。你还没有钥匙。"); }
+  if (!S.panelOpen) { beep(220,.12,"square"); return say("钥匙能转，但电子门禁还锁着。先给面板通电并输入开门码。"); }
+  S.escaped = true;
+  $("doorObj").classList.add("open");
+  const used = 600 - S.seconds;
+  $("winText").textContent = `你推开门，冲进雾港的夜色——雾号正好响起第三声。用时 ${used} 秒，成功逃脱！`;
+  $("winOverlay").classList.add("show");
+  say("🎉 <strong>成功逃脱！</strong>雾号正好响起第三声。");
+  beep(784,.22); setTimeout(() => beep(988,.28), 180);
+  render();
+});
+$("hintBtn").addEventListener("click", () => {
+  beep(494);
+  if (!S.screwdriver) say("提示：先搜<strong>书桌抽屉</strong>。");
+  else if (!S.battery) say("提示：书架里不只有书。");
+  else if (!S.safeOpen) say("提示：油画铜牌上的年份，就是保险柜密码。");
+  else if (!S.panelOpen) say("提示：给门禁面板装电池，密码与船票时刻有关。");
+  else if (!S.escaped) say("提示：两道锁都解开了，去开门！");
+  else say("你已经逃出去了。");
+});
+$("soundBtn").addEventListener("click", () => { S.sound = !S.sound; render(); beep(660); });
+$("restartBtn").addEventListener("click", resetGame);
+$("againBtn").addEventListener("click", resetGame);
+$("closePad").addEventListener("click", () => $("padDialog").close());
+document.addEventListener("keydown", (event) => {
+  if (!$("padDialog").open) return;
+  if (/^[0-9]$/.test(event.key)) press(event.key);
+  else if (event.key === "Enter") press("✓");
+  else if (event.key === "Backspace" || event.key.toLowerCase() === "c") press("C");
+});
+render();
+</script>
+</body>
+</html>
