@@ -30,7 +30,7 @@ game/index.html
 
 ## 本地构建与校验
 
-需要 Node.js 22.18 或更高版本。运行入口会把游戏、截图、README 和许可证复制到输出目录，并生成确定性的 `dossier.json`：
+需要 Node.js 22.18 或更高版本。运行入口会把游戏和截图复制到输出目录，并用官方 vendor 库生成 `dossier.json`：
 
 ```bash
 node main.ts
@@ -51,11 +51,13 @@ MAKEFUN_OUTPUT_DIR=/tmp/fog-harbor-output node main.ts
 ├── LICENSE
 ├── game/
 │   └── index.html
+├── vendor/
+│   └── makefun-game.ts
 └── screenshots/
-    ├── 01-room.png
-    ├── 02-clues-and-inventory.png
-    ├── 03-keypad.png
-    └── 04-escaped.png
+    ├── 01-room.jpg
+    ├── 02-clues-and-inventory.jpg
+    ├── 03-keypad.jpg
+    └── 04-escaped.jpg
 ```
 
 ## 原创与许可证
